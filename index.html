@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="オレループ">
+<title>オレループ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="view"></div>
+
+<!-- タイトル -->
+<section id="title" class="screen show">
+  <div class="logo">
+    <span class="echo e1">オレループ</span><span class="echo e2">オレループ</span><span class="echo e3">オレループ</span>
+    <span class="main">オレループ</span>
+  </div>
+  <p class="tag">10秒の俺たちで、突破しろ。</p>
+  <button id="btnStart" class="big">はじめる</button>
+  <button id="btnHow" class="ghost">遊び方</button>
+  <button id="btnSound" class="ghost small">音：オン</button>
+</section>
+
+<!-- 面えらび -->
+<section id="select" class="screen">
+  <header><button class="back" data-go="title">‹</button><h2>面をえらぶ</h2><span id="starTotal"></span></header>
+  <div id="chapters"></div>
+</section>
+
+<!-- ゲーム中の表示 -->
+<section id="hud" class="screen">
+  <div class="top">
+    <button id="btnPause" class="icon">≡</button>
+    <div class="mid">
+      <div class="lvname" id="lvName"></div>
+      <div class="timer"><div id="timerBar"></div><span id="timerText">10.0</span></div>
+      <div class="selves" id="selves"></div>
+    </div>
+    <button id="btnCommit" class="icon commit" title="巻き戻す">⟲</button>
+  </div>
+  <div id="hint" class="hint"></div>
+  <div id="banner" class="banner"></div>
+  <div id="stickZone"></div>
+  <div id="stick"><div id="knob"></div></div>
+  <button id="btnAct" class="pad act">アクション</button>
+  <button id="btnJump" class="pad jump">ジャンプ</button>
+</section>
+
+<!-- ポーズ -->
+<div id="pause" class="modal">
+  <div class="card">
+    <h3>ポーズ</h3>
+    <button data-act="resume" class="big">つづける</button>
+    <button data-act="redo">この周をやり直す</button>
+    <button data-act="undo">ひとつ前の俺を消す</button>
+    <button data-act="reset">最初の俺から</button>
+    <button data-act="how">遊び方</button>
+    <button data-act="select">面えらびへ</button>
+  </div>
+</div>
+
+<!-- クリア -->
+<div id="clear" class="modal">
+  <div class="card">
+    <h3>クリア！</h3>
+    <div class="stars" id="clearStars"></div>
+    <p id="clearInfo"></p>
+    <button data-act="next" class="big">次の面へ</button>
+    <button data-act="retry">もう一度（少ない人数で）</button>
+    <button data-act="select">面えらびへ</button>
+  </div>
+</div>
+
+<!-- 失敗 -->
+<div id="fail" class="modal">
+  <div class="card">
+    <h3>5人を使い切った</h3>
+    <p>もう一度考えてみよう。</p>
+    <button data-act="undo" class="big">ひとつ前の俺からやり直す</button>
+    <button data-act="reset">最初の俺から</button>
+    <button data-act="select">面えらびへ</button>
+  </div>
+</div>
+
+<!-- 遊び方 -->
+<div id="how" class="modal">
+  <div class="card how">
+    <h3>遊び方</h3>
+    <p>1回の挑戦は<b>10秒</b>。時間切れになるか <b>⟲</b> を押すと巻き戻り、さっきの自分が<b>同じ動きをくり返す</b>。</p>
+    <p>過去の自分と協力して、<b>最大5人</b>でゴールの光にたどり着け。少ない人数ほど星が多い。</p>
+    <p>自分どうしはぶつかって止まる。頭に乗れば踏み台になる。</p>
+    <ul>
+      <li><span class="c y">●</span> スイッチ：乗っている間、同じ色の扉が開く</li>
+      <li><span class="c r">■</span> 赤い扉：時間で閉まる。人が立っていれば閉まらない</li>
+      <li><span class="c o">■</span> レバー扉：レバーをアクションで引くと開く／閉まる</li>
+      <li><span class="c b">■</span> 崩れる床：踏むとすぐ崩れる</li>
+      <li><span class="c g">▲</span> ロボと刃：触れるとアウト。誰かに当たると3秒止まる</li>
+    </ul>
+    <p class="keys">キーボード：WASD/矢印で移動、スペースでジャンプ、Jでアクション、Rで巻き戻す</p>
+    <button data-act="close" class="big">わかった</button>
+  </div>
+</div>
+
+<div id="flash"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
