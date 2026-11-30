@@ -95,3 +95,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 #flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(circle, transparent 30%, rgba(122,92,255,.6)); opacity: 0; z-index: 5; }
 #flash.on { animation: flash .7s ease-out; }
 @keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+.row { display: flex; gap: 8px; }
+.banner.count { font-size: 96px; top: 32%; }

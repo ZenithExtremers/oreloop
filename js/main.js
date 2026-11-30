@@ -1,19 +1,34 @@
 import * as THREE from '../lib/three.module.js';
 import { World, parseLevel, newRecording, record, quantize, DT, LOOP_TICKS, MAX_BODIES, HIGH, BODY_H, STUN_TICKS, CRUMBLE_TICKS } from './sim.js';
 import { LEVELS, CHAPTERS } from './levels.js';
+import { createBgm } from './bgm.js';
 
 const $ = id => document.getElementById(id);
 const SAVE_KEY = 'oreloop-v1';
-let save = { stars: {}, sound: true };
+let save = { stars: {}, sound: true, bgm: true };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) { /* 無視 */ }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 無視 */ } };
 
 // ───────── 音 ─────────
 let actx = null;
+function getCtx() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  return actx;
+}
+const bgm = createBgm(getCtx);
+function startAudio() {
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === 'suspended') c.resume();
+  bgm.setOn(save.bgm);
+  bgm.start();
+}
+addEventListener('pointerdown', startAudio);
+addEventListener('keydown', startAudio);
 function beep(f0, f1, dur, type = 'square', vol = 0.08) {
   if (!save.sound) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    getCtx();
     const t = actx.currentTime;
     const o = actx.createOscillator(), g = actx.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
@@ -27,6 +42,8 @@ const sfx = {
   rewind: () => { beep(900, 120, 0.5, 'triangle', 0.1); },
   clear: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, f, 0.18, 'square', 0.06), i * 90)); },
   click: () => beep(600, 600, 0.05, 'square', 0.04),
+  count: () => beep(660, 660, 0.12, 'square', 0.07),
+  go: () => beep(1320, 1320, 0.25, 'square', 0.07),
   lever: () => beep(200, 400, 0.1, 'square', 0.06),
 };
 
@@ -286,10 +303,10 @@ function startLevel(i, keepRecs = false) {
   clearTimeout(hint._t);
   hint._t = setTimeout(() => hint.classList.add('hide'), 5000);
   showScreen('hud');
-  newLoop();
+  newLoop(true);
 }
 
-function newLoop() {
+function newLoop(first = false) {
   world = new World(L, recs);
   rec = newRecording();
   for (const b of view.bodies) levelGroup.remove(b.g);
@@ -299,7 +316,8 @@ function newLoop() {
     return { g, b };
   });
   for (const m of view.crumble.values()) { m.position.y = -0.15; m.visible = true; m.material = MAT.crumble; }
-  phase = 'play'; phaseT = 0; acc = 0;
+  phase = 'count'; phaseT = 0; acc = 0;
+  countLen = first ? 2.4 : 0.8; countShown = -1;
   jumpBuf = 0; actPress = false;
   updateSelves();
 }
@@ -312,8 +330,9 @@ function updateSelves() {
   el.innerHTML = h;
 }
 
-function banner(text, color = '#fff', ms = 900) {
+function banner(text, color = '#fff', ms = 900, big = false) {
   const b = $('banner');
+  b.classList.toggle('count', big);
   b.textContent = text; b.style.color = color;
   b.classList.add('show');
   clearTimeout(b._t);
@@ -331,11 +350,22 @@ function commitLoop() {
   recs.push(rec);
   phase = 'rewind'; phaseT = 0;
   sfx.rewind();
+  bgm.duck();
   const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   banner('⟲ 巻き戻し', '#b8a8ff', 700);
 }
 
 function redoLoop() { closeModals(); newLoop(); }
+let countLen = 0, countShown = -1;
+function runCount(dt) {
+  phaseT += dt;
+  const left = countLen - phaseT;
+  if (left <= 0) { phase = 'play'; jumpBuf = 0; actPress = false; sfx.go(); banner('スタート！', '#39ff88', 600, true); return; }
+  if (countLen > 1) {
+    const n = Math.ceil(left / 0.8);
+    if (n !== countShown) { countShown = n; sfx.count(); banner(String(n), '#fff', 700, true); }
+  } else if (countShown !== 0) { countShown = 0; banner('よーい…', '#b8a8ff', 700, true); }
+}
 function undoGhost() { closeModals(); recs.pop(); newLoop(); }
 function resetAll() { closeModals(); recs = []; newLoop(); }
 
@@ -427,6 +457,7 @@ function readInput() {
 
 // ───────── 画面 ─────────
 function showScreen(id) {
+  bgm.setIntense(id === 'hud');
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
   if (id !== 'hud') { phase = 'idle'; }
   if (id === 'select') renderSelect();
@@ -436,7 +467,7 @@ function closeModals() { for (const m of document.querySelectorAll('.modal')) m.
 let pausedPhase = null;
 function togglePause() {
   if ($('pause').classList.contains('show')) { closeModals(); if (pausedPhase) phase = pausedPhase; pausedPhase = null; return; }
-  if (phase === 'play' || phase === 'dead' || phase === 'rewind') { pausedPhase = phase; phase = 'paused'; showModal('pause'); }
+  if (phase === 'play' || phase === 'dead' || phase === 'rewind' || phase === 'count') { pausedPhase = phase; phase = 'paused'; showModal('pause'); }
 }
 
 function unlockedIndex() {
@@ -468,6 +499,9 @@ $('btnHow').addEventListener('click', () => showModal('how'));
 const soundLabel = () => { $('btnSound').textContent = '音：' + (save.sound ? 'オン' : 'オフ'); };
 soundLabel();
 $('btnSound').addEventListener('click', () => { save.sound = !save.sound; persist(); soundLabel(); sfx.click(); });
+const bgmLabel = () => { for (const b of document.querySelectorAll('.btnBgm')) b.textContent = 'BGM：' + (save.bgm ? 'オン' : 'オフ'); };
+bgmLabel();
+for (const b of document.querySelectorAll('.btnBgm')) b.addEventListener('click', () => { save.bgm = !save.bgm; persist(); bgmLabel(); startAudio(); bgm.setOn(save.bgm); });
 for (const b of document.querySelectorAll('[data-go]')) b.addEventListener('click', () => showScreen(b.dataset.go));
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => {
   sfx.click();
@@ -483,7 +517,7 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
   else if (a === 'retry') { closeModals(); recs = []; newLoop(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (phase === 'play' || phase === 'dead')) togglePause();
+  if (document.hidden && (phase === 'play' || phase === 'dead' || phase === 'count')) togglePause();
 });
 addEventListener('resize', fitCamera);
 
@@ -611,6 +645,8 @@ function frame(now) {
   } else if (phase === 'rewind') {
     phaseT += dt;
     if (phaseT > 0.65) newLoop();
+  } else if (phase === 'count') {
+    runCount(dt);
   }
   if (L) draw(dt, now / 1000);
   renderer.render(scene, camera);
