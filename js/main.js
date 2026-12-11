@@ -23,8 +23,9 @@ function startAudio() {
   bgm.setOn(save.bgm);
   bgm.start();
 }
-addEventListener('pointerdown', startAudio);
-addEventListener('keydown', startAudio);
+// さわらなくても鳴らす：開いたらすぐ試す（ホーム画面に追加したAndroidなど、許される端末ではそのまま鳴る）。スマホは「指を離したとき」しか音を許さないので pointerup・touchend・click も見る
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, startAudio, { capture: true, passive: true }));
+setTimeout(() => { if (!document.hidden) startAudio(); }, 0);
 function beep(f0, f1, dur, type = 'square', vol = 0.08) {
   if (!save.sound) return;
   try {

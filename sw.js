@@ -1,4 +1,4 @@
-const CACHE = 'oreloop-v2';
+const CACHE = 'oreloop-v3';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/main.js', 'js/sim.js', 'js/levels.js', 'js/bgm.js',
   'lib/three.module.js', 'lib/three.core.js', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 // 新しい版を確実に取る：ブラウザに残った古いファイルを使わず、毎回サーバーに確かめる
