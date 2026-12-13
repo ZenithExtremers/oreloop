@@ -7,7 +7,11 @@ const $ = id => document.getElementById(id);
 const SAVE_KEY = 'oreloop-v1';
 let save = { stars: {}, sound: true, bgm: true };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') }; } catch (e) { /* 無視 */ }
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 無視 */ } };
+// ゼニス共和国（国家運営ゲーム）の「国立研究所」として呼ばれたとき：1面だけ。ふだんのセーブには触らない
+const REP = parent !== window && /[?&]republic=1/.test(location.search), tell = o => parent.postMessage(Object.assign({ game: 'oreloop' }, o), '*');
+const REP_D = +(new URLSearchParams(location.hash.slice(1)).get('d') || 5); let repSent = false;
+const repSend = (sc, text) => { if (repSent) return; repSent = true; tell({ type: 'zenith-result', score: sc, text }); };
+const persist = () => { if (REP) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 無視 */ } };
 
 // ───────── 音 ─────────
 let actx = null;
@@ -379,6 +383,7 @@ function onClear() {
   const id = LEVELS[levelIndex].id;
   if (!(save.stars[id] >= stars)) { save.stars[id] = stars; persist(); }
   banner('クリア！', '#39ff88', 1200);
+  if (REP) { repSend([0, 60, 80, 100][stars], `${LEVELS[levelIndex].name}を${n}人でクリア（★${stars}）`); setTimeout(() => { $('clearStars').innerHTML = '★'.repeat(stars) + '<i>' + '★'.repeat(3 - stars) + '</i>'; $('clearInfo').textContent = `${n}人でクリア（★3は${par}人）`; const c = $('clear'); c.querySelector('[data-act=next]').style.display = 'none'; c.querySelector('[data-act=retry]').style.display = 'none'; const b = c.querySelector('[data-act=select]'); b.textContent = '国へ報告する'; b.onclick = e => { e.stopImmediatePropagation(); tell({ type: 'zenith-close' }); }; showModal('clear'); }, 900); return; }
   setTimeout(() => {
     $('clearStars').innerHTML = '★'.repeat(stars) + '<i>' + '★'.repeat(3 - stars) + '</i>';
     $('clearInfo').textContent = `${n}人でクリア（★3は${par}人）`;
@@ -495,7 +500,8 @@ function renderSelect() {
   for (const b of box.querySelectorAll('.lv')) b.addEventListener('click', () => { sfx.click(); startLevel(+b.dataset.i); });
 }
 
-$('btnStart').addEventListener('click', () => { sfx.click(); showScreen('select'); });
+$('btnStart').addEventListener('click', () => { sfx.click(); if (REP) return startLevel(Math.floor(Math.random() * 6) + (REP_D >= 7 ? 6 : 0)); showScreen('select'); });
+if (REP) { document.querySelector('#title .tag').textContent = '国立研究所の時間ループ実験。10秒の自分を重ねて、出口までたどり着け（★の数が評価）'; $('btnStart').textContent = '実験を始める'; document.querySelectorAll('[data-act=select]').forEach(b => { if (!b.closest('#clear')) b.textContent = '実験をやめて報告する'; }); tell({ type: 'zenith-ready' }); }
 $('btnHow').addEventListener('click', () => showModal('how'));
 const soundLabel = () => { $('btnSound').textContent = '音：' + (save.sound ? 'オン' : 'オフ'); };
 soundLabel();
@@ -513,6 +519,7 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
   else if (a === 'reset') resetAll();
   else if (a === 'how') showModal('how');
   else if (a === 'close') { closeModals(); if (pausedPhase) { phase = pausedPhase; pausedPhase = null; } }
+  else if (a === 'select' && REP) { repSend(20, `${LEVELS[levelIndex].name}をあきらめた`); tell({ type: 'zenith-close' }); }
   else if (a === 'select') { closeModals(); pausedPhase = null; showScreen('select'); }
   else if (a === 'next') { closeModals(); startLevel(levelIndex + 1); }
   else if (a === 'retry') { closeModals(); recs = []; newLoop(); }
@@ -661,6 +668,6 @@ world = new World(L, []);
 for (const b of view.bodies) levelGroup.remove(b.g);
 requestAnimationFrame(frame);
 
-if ('serviceWorker' in navigator) {
+if (!REP && 'serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
